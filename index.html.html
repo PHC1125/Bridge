@@ -1,0 +1,331 @@
+<!DOCTYPE html><html><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;"><meta http-equiv="x-dns-prefetch-control" content="off"><script src="https://puc.poecdn.net/authenticated_preview_page/standard.3ef2c256959faf5a756d.js"></script>
+    <meta charset="utf-8">
+    <title>Poe</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script src="https://puc.poecdn.net/authenticated_preview_page/disableWebRTC.9710cebe07429a9e8e06.js"></script><meta name="x-poe-allow-downloads" content="true"><meta name="x-poe-datastore-behavior" content="disabled"><script src="https://puc.poecdn.net/authenticated_preview_page/tw.b9024aecac666455e183.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/deps.faccd16000d314dc16d5.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/exports.b0f0f482cdeb5302b0b9.js"></script><script src="https://puc.poecdn.net/authenticated_preview_page/renderer.75c73ae6b4235f62945a.js"></script><script>Object.defineProperty(exports, "__esModule", {value: true}); function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; } function _optionalChain(ops) { let lastAccessLHS = undefined; let value = ops[0]; let i = 1; while (i < ops.length) { const op = ops[i]; const fn = ops[i + 1]; i += 2; if ((op === 'optionalAccess' || op === 'optionalCall') && value == null) { return undefined; } if (op === 'access' || op === 'optionalAccess') { lastAccessLHS = value; value = fn(value); } else if (op === 'call' || op === 'optionalCall') { value = fn((...args) => value.call(lastAccessLHS, ...args)); lastAccessLHS = undefined; } } return value; }var _react = require('react'); var _react2 = _interopRequireDefault(_react);
+var _lucidereact = require('lucide-react');
+
+function STEMExploreBuddy() {
+  const [messages, setMessages] = _react.useState.call(void 0, []);
+  const [inputText, setInputText] = _react.useState.call(void 0, '');
+  const [isLoading, setIsLoading] = _react.useState.call(void 0, false);
+  const [isRecording, setIsRecording] = _react.useState.call(void 0, false);
+  const [showCamera, setShowCamera] = _react.useState.call(void 0, false);
+  const [capturedImage, setCapturedImage] = _react.useState.call(void 0, null);
+  const videoRef = _react.useRef.call(void 0, null);
+  const streamRef = _react.useRef.call(void 0, null);
+  const recognitionRef = _react.useRef.call(void 0, null);
+  const messagesEndRef = _react.useRef.call(void 0, null);
+
+  _react.useEffect.call(void 0, () => {
+    // Initialize Speech Recognition for Putonghua
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = true;
+      recognitionRef.current.lang = 'zh-CN'; // Putonghua/Mandarin Chinese
+      
+      recognitionRef.current.onresult = (event) => {
+        const transcript = Array.from(event.results)
+          .map(result => result[0].transcript)
+          .join('');
+        setInputText(transcript);
+      };
+      
+      recognitionRef.current.onerror = (event) => {
+        console.error('Speech recognition error:', event.error);
+        setIsRecording(false);
+      };
+      
+      recognitionRef.current.onend = () => {
+        setIsRecording(false);
+      };
+    }
+    
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, []);
+
+  _react.useEffect.call(void 0, () => {
+    _optionalChain([messagesEndRef, 'access', _ => _.current, 'optionalAccess', _2 => _2.scrollIntoView, 'call', _3 => _3({ behavior: 'smooth' })]);
+  }, [messages]);
+
+  const toggleRecording = () => {
+    if (!recognitionRef.current) {
+      alert('Speech recognition is not supported in your browser.');
+      return;
+    }
+    
+    if (isRecording) {
+      recognitionRef.current.stop();
+      setIsRecording(false);
+    } else {
+      recognitionRef.current.start();
+      setIsRecording(true);
+    }
+  };
+
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } 
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+      setShowCamera(true);
+    } catch (error) {
+      alert('Unable to access camera. Please ensure you have granted camera permissions.');
+      console.error('Camera error:', error);
+    }
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(videoRef.current, 0, 0);
+      
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        setCapturedImage(url);
+        closeCamera();
+      }, 'image/jpeg');
+    }
+  };
+
+  const closeCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    setShowCamera(false);
+  };
+
+  const removeCapturedImage = () => {
+    if (capturedImage) {
+      URL.revokeObjectURL(capturedImage);
+      setCapturedImage(null);
+    }
+  };
+
+  const sendMessage = async () => {
+    if (!inputText.trim() && !capturedImage) return;
+    
+    const userMessage = {
+      role: 'user',
+      content: inputText,
+      image: capturedImage,
+      timestamp: new Date().toISOString()
+    };
+    
+    setMessages(prev => [...prev, userMessage]);
+    setInputText('');
+    const currentImage = capturedImage;
+    setCapturedImage(null);
+    setIsLoading(true);
+    
+    // Simulate API call - In production, this would call the actual Poe API
+    // Note: The Poe API key should be stored securely on a backend server
+    setTimeout(() => {
+      const botResponse = {
+        role: 'assistant',
+        content: 'I understand you want to explore STEM topics! ' + 
+                (currentImage ? 'I see you\'ve shared an image. ' : '') +
+                'As STEMExploreBuddy, I\'m here to help you learn about Science, Technology, Engineering, and Mathematics. ' +
+                'Please note: In a production environment, this would connect to the actual Poe API through a secure backend server. ' +
+                'What STEM topic would you like to explore today?',
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, botResponse]);
+      setIsLoading(false);
+    }, 1500);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  return (
+    _react2.default.createElement('div', { className: "flex flex-col h-screen max-w-4xl mx-auto bg-gray-50"     ,}
+      /* Header */
+      , _react2.default.createElement('div', { className: "bg-gradient-to-r from-blue-600 to-purple-600 text-white p-4 shadow-lg"     ,}
+        , _react2.default.createElement('h1', { className: "text-2xl font-bold" ,}, "STEMExploreBuddy")
+        , _react2.default.createElement('p', { className: "text-sm opacity-90 mt-1"  ,}, "Your AI companion for STEM learning"     )
+      )
+
+      /* Messages Container */
+      , _react2.default.createElement('div', { className: "flex-1 overflow-y-auto p-4 space-y-4"   ,}
+        , messages.length === 0 && (
+          _react2.default.createElement('div', { className: "text-center text-gray-500 mt-8"  ,}
+            , _react2.default.createElement('div', { className: "mb-4",}
+              , _react2.default.createElement('div', { className: "inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full"        ,}
+                , _react2.default.createElement('span', { className: "text-2xl text-white" ,}, "🔬")
+              )
+            )
+            , _react2.default.createElement('h2', { className: "text-xl font-semibold mb-2"  ,}, "Welcome to STEMExploreBuddy!"  )
+            , _react2.default.createElement('p', null, "Ask me anything about Science, Technology, Engineering, or Mathematics."        )
+            , _react2.default.createElement('p', { className: "text-sm mt-2" ,}, "You can type, use voice input (普通话), or share images!"         )
+          )
+        )
+
+        , messages.map((message, index) => (
+          _react2.default.createElement('div', {
+            key: index,
+            className: `flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`,}
+
+            , _react2.default.createElement('div', {
+              className: `max-w-xs md:max-w-md lg:max-w-lg rounded-lg p-3 ${
+                message.role === 'user'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white border border-gray-200 shadow-sm'
+              }`,}
+
+              , message.image && (
+                _react2.default.createElement('img', { 
+                  src: message.image, 
+                  alt: "Shared", 
+                  className: "rounded-lg mb-2 max-w-full h-auto"   ,}
+                )
+              )
+              , _react2.default.createElement('p', { className: "whitespace-pre-wrap",}, message.content)
+              , _react2.default.createElement('span', { className: `text-xs mt-1 block ${
+                message.role === 'user' ? 'text-blue-100' : 'text-gray-400'
+              }`,}
+                , new Date(message.timestamp).toLocaleTimeString()
+              )
+            )
+          )
+        ))
+
+        , isLoading && (
+          _react2.default.createElement('div', { className: "flex justify-start" ,}
+            , _react2.default.createElement('div', { className: "bg-white border border-gray-200 rounded-lg p-3 shadow-sm"     ,}
+              , _react2.default.createElement('div', { className: "flex items-center space-x-2"  ,}
+                , _react2.default.createElement(_lucidereact.Loader2, { className: "w-4 h-4 animate-spin text-gray-500"   ,} )
+                , _react2.default.createElement('span', { className: "text-gray-500",}, "Thinking...")
+              )
+            )
+          )
+        )
+
+        , _react2.default.createElement('div', { ref: messagesEndRef,} )
+      )
+
+      /* Camera View Modal */
+      , showCamera && (
+        _react2.default.createElement('div', { className: "fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4"        ,}
+          , _react2.default.createElement('div', { className: "bg-white rounded-lg max-w-2xl w-full"   ,}
+            , _react2.default.createElement('div', { className: "p-4 border-b flex justify-between items-center"    ,}
+              , _react2.default.createElement('h3', { className: "text-lg font-semibold" ,}, "Take a Photo"  )
+              , _react2.default.createElement('button', {
+                onClick: closeCamera,
+                className: "text-gray-500 hover:text-gray-700" ,}
+
+                , _react2.default.createElement(_lucidereact.X, { className: "w-6 h-6" ,} )
+              )
+            )
+            , _react2.default.createElement('div', { className: "p-4",}
+              , _react2.default.createElement('video', {
+                ref: videoRef,
+                autoPlay: true,
+                playsInline: true,
+                className: "w-full rounded-lg bg-black"  ,}
+              )
+              , _react2.default.createElement('button', {
+                onClick: capturePhoto,
+                className: "mt-4 w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"        ,}
+, "Capture Photo"
+
+              )
+            )
+          )
+        )
+      )
+
+      /* Input Area */
+      , _react2.default.createElement('div', { className: "border-t bg-white p-4"  ,}
+        , capturedImage && (
+          _react2.default.createElement('div', { className: "mb-2 relative inline-block"  ,}
+            , _react2.default.createElement('img', { 
+              src: capturedImage, 
+              alt: "Captured", 
+              className: "h-20 rounded-lg" ,}
+            )
+            , _react2.default.createElement('button', {
+              onClick: removeCapturedImage,
+              className: "absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"       ,}
+
+              , _react2.default.createElement(_lucidereact.X, { className: "w-4 h-4" ,} )
+            )
+          )
+        )
+
+        , _react2.default.createElement('div', { className: "flex items-end space-x-2"  ,}
+          , _react2.default.createElement('button', {
+            onClick: startCamera,
+            className: "p-2 text-gray-600 hover:text-blue-600 transition-colors"   ,
+            title: "Take a photo"  ,}
+
+            , _react2.default.createElement(_lucidereact.Camera, { className: "w-6 h-6" ,} )
+          )
+
+          , _react2.default.createElement('button', {
+            onClick: toggleRecording,
+            className: `p-2 transition-colors ${
+              isRecording 
+                ? 'text-red-500 animate-pulse' 
+                : 'text-gray-600 hover:text-blue-600'
+            }`,
+            title: isRecording ? "Stop recording" : "Start voice input (普通话)",}
+
+            , isRecording ? _react2.default.createElement(_lucidereact.MicOff, { className: "w-6 h-6" ,} ) : _react2.default.createElement(_lucidereact.Mic, { className: "w-6 h-6" ,} )
+          )
+
+          , _react2.default.createElement('textarea', {
+            value: inputText,
+            onChange: (e) => setInputText(e.target.value),
+            onKeyPress: handleKeyPress,
+            placeholder: "Type your message or use voice input..."      ,
+            className: "flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"         ,
+            rows: "1",
+            style: { minHeight: '40px', maxHeight: '120px' },}
+          )
+
+          , _react2.default.createElement('button', {
+            onClick: sendMessage,
+            disabled: !inputText.trim() && !capturedImage,
+            className: `p-2 rounded-lg transition-colors ${
+              inputText.trim() || capturedImage
+                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+            }`,}
+
+            , _react2.default.createElement(_lucidereact.Send, { className: "w-6 h-6" ,} )
+          )
+        )
+
+        , _react2.default.createElement('p', { className: "text-xs text-gray-500 mt-2 text-center"   ,}, "Note: This is a demo interface. API integration requires secure backend implementation."
+
+        )
+      )
+    )
+  );
+}
+
+exports. default = STEMExploreBuddy;
+</script></head>
+  <body>
+  
+
+<div id="preview-app"></div></body></html>
